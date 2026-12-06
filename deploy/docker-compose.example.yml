@@ -1,0 +1,38 @@
+# UNTESTED example. Copy to docker-compose.yml, create a .env next to it with the variables below (never commit it).
+# SQL Server is expected to be external (managed or separate host); put its connection string in ConnectionStrings__Default.
+services:
+  engine:
+    build: { context: .., dockerfile: deploy/Dockerfile.engine }
+    environment:
+      FAIRNESS_SERVICE_SECRET: ${FAIRNESS_SERVICE_SECRET}
+    volumes: [ "uploads:/data/uploads:ro" ]
+    networks: [ private ]            # no published ports: only the API can reach it
+
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile.api }
+    depends_on: [ engine ]
+    environment:
+      ConnectionStrings__Default: ${DB_CONNECTION}
+      Jwt__Key: ${JWT_KEY}
+      Engine__BaseUrl: http://engine:8000/
+      Engine__Secret: ${FAIRNESS_SERVICE_SECRET}
+      Storage__Root: /data/uploads
+      DataProtection__KeysPath: /data/keys
+      Cors__AllowedOrigins__0: ${WEB_ORIGIN}
+      App__BaseUrl: ${WEB_ORIGIN}
+      Email__Provider: Smtp
+      Email__From: ${EMAIL_FROM}
+      Email__Smtp__Host: ${SMTP_HOST}
+      Email__Smtp__User: ${SMTP_USER}
+      Email__Smtp__Password: ${SMTP_PASSWORD}
+    volumes: [ "uploads:/data/uploads", "keys:/data/keys" ]
+    networks: [ private, public ]
+    ports: [ "8080:8080" ]           # put a TLS-terminating proxy in front
+
+  web:
+    build: { context: .., dockerfile: deploy/Dockerfile.web, args: { VITE_API_URL: "${API_ORIGIN}" } }
+    ports: [ "80:80" ]
+    networks: [ public ]
+
+volumes: { uploads: {}, keys: {} }
+networks: { private: { internal: true }, public: {} }

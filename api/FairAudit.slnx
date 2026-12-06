@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="FairAudit.Api/FairAudit.Api.csproj" />
+  <Project Path="FairAudit.Tests/FairAudit.Tests.csproj" />
+</Solution>

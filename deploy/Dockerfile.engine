@@ -1,0 +1,12 @@
+# UNTESTED: not built or run in the development environment (Docker daemon was not running).
+FROM python:3.13-slim
+WORKDIR /app
+COPY analysis-engine/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY analysis-engine/app ./app
+RUN useradd -r -u 10001 engine
+USER engine
+# Must only be reachable from the API (private network). The upload volume is mounted read-only at /data/uploads.
+ENV FAIRNESS_STORAGE_ROOT=/data/uploads
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
